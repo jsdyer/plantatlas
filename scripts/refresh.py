@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Refresh Canadian place names, VASCAN plants and documented zone examples."""
+import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+import csv
+from datetime import datetime, timezone
+import io
+import json
+from pathlib import Path
+import tempfile
+from urllib.parse import urlencode
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PLACES_URL = "https://download.geonames.org/export/dump/CA.zip"
+PLANTS_URL = "https://data.canadensys.net/ipt/archive.do?r=vascan"
+ZONE_URL = "https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/PlantHardiness_en/MapServer/0/query"
+ADMIN = {"01": "AB", "02": "BC", "03": "MB", "04": "NB", "05": "NL", "07": "NS", "08": "ON", "09": "PE", "10": "QC", "11": "SK", "12": "YT", "13": "NT", "14": "NU"}
+EXAMPLES = [("Halifax", "NS"), ("Vancouver", "BC"), ("Langley", "BC"), ("Toronto", "ON"), ("Ottawa", "ON"), ("Montréal", "QC"), ("Québec", "QC"), ("Winnipeg", "MB"), ("Calgary", "AB"), ("Edmonton", "AB"), ("Saskatoon", "SK"), ("Regina", "SK"), ("Charlottetown", "PE"), ("St. John's", "NL"), ("Yellowknife", "NT"), ("Whitehorse", "YT"), ("Iqaluit", "NU"), ("Fredericton", "NB"), ("Victoria", "BC")]
+
+
+def download(url, file_path=None):
+    if file_path:
+        return Path(file_path).read_bytes()
+    request = urllib.request.Request(url, headers={"User-Agent": "CoolCode.ca plant data"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return response.read()
+
+
+def read_places(raw):
+    places = []
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive, archive.open("CA.txt") as source:
+        for row in csv.reader(io.TextIOWrapper(source, encoding="utf-8"), delimiter="\t"):
+            if len(row) < 15 or row[6] != "P" or row[10] not in ADMIN:
+                continue
+            try:
+                place = {"n": row[1], "p": ADMIN[row[10]], "lat": float(row[4]), "lon": float(row[5]), "population": int(row[14] or 0)}
+            except ValueError:
+                continue
+            places.append(place)
+    if len(places) < 10000:
+        raise ValueError("Place-name file is unexpectedly small")
+    return places
+
+
+def read_plants(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        def table(name):
+            return csv.DictReader(io.TextIOWrapper(archive.open(name), encoding="utf-8-sig"), delimiter="\t")
+        taxa = {}
+        accepted = {}
+        for row in table("taxon.txt"):
+            accepted[row["id"]] = row["acceptedNameUsageID"] or row["id"]
+            if row["taxonomicStatus"].lower() == "accepted" and row["taxonRank"].lower() in {"species", "subspecies", "variety"}:
+                taxa[row["id"]] = {"id": row["id"], "name": row["scientificName"], "common": [], "synonyms": [], "distribution": []}
+        for row in table("taxon.txt"):
+            target = taxa.get(accepted.get(row["id"]))
+            if target is not None and row["id"] != accepted[row["id"]] and row["scientificName"]:
+                target["synonyms"].append(row["scientificName"])
+        for row in table("vernacularname.txt"):
+            target = taxa.get(accepted.get(row["id"], row["id"]))
+            if target is not None and row["vernacularName"] and row["vernacularName"] not in target["common"]:
+                target["common"].append(row["vernacularName"])
+        for row in table("distribution.txt"):
+            target = taxa.get(row["id"])
+            code = row["locationID"].removeprefix("ISO3166-2:CA-")
+            if target is not None and code in set(ADMIN.values()):
+                target["distribution"].append({"province": code, "occurrence": row["occurrenceStatus"], "establishment": row["establishmentMeans"], "source": row["source"], "remarks": row["occurrenceRemarks"]})
+    if len(taxa) < 7000:
+        raise ValueError("VASCAN archive is unexpectedly small")
+    return sorted(taxa.values(), key=lambda row: row["name"])
+
+
+def zone_for(place):
+    params = {"geometry": f'{place["lon"]},{place["lat"]}', "geometryType": "esriGeometryPoint", "inSR": "4326", "spatialRel": "esriSpatialRelIntersects", "outFields": "zone", "returnGeometry": "false", "f": "json"}
+    try:
+        data = json.loads(download(ZONE_URL + "?" + urlencode(params)))
+        features = data.get("features", [])
+        if features:
+            return {**place, "zone": features[0]["attributes"]["zone"]}
+    except (OSError, KeyError, ValueError):
+        return None
+    return None
+
+
+def atomic_json(path, value):
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        json.dump(value, handle, ensure_ascii=False, separators=(",", ":"))
+        temporary = Path(handle.name)
+    temporary.replace(path)
+
+
+def refresh(place_file=None, plant_file=None):
+    places = read_places(download(PLACES_URL, place_file))
+    plants = read_plants(download(PLANTS_URL, plant_file))
+    selected = []
+    for name, province in EXAMPLES:
+        matches = [p for p in places if p["n"].casefold() == name.casefold() and p["p"] == province]
+        if matches:
+            selected.append(max(matches, key=lambda p: p["population"]))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        examples = [result for result in pool.map(zone_for, selected) if result]
+    if len(examples) < 10:
+        raise ValueError("Too few NRCan zone examples were available; previous data was kept")
+    dest = ROOT / "web/data"
+    dest.mkdir(parents=True, exist_ok=True)
+    atomic_json(dest / "places.json", places)
+    atomic_json(dest / "plants.json", plants)
+    atomic_json(dest / "zones.json", examples)
+    atomic_json(dest / "metadata.json", {"retrieved": datetime.now(timezone.utc).date().isoformat(), "place_count": len(places), "plant_count": len(plants), "zone_edition": "Canadian plant hardiness, 1991–2020"})
+    print(f'Saved {len(places):,} places, {len(plants):,} accepted taxa and {len(examples)} zone examples')
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--places", help="Use a downloaded GeoNames CA.zip")
+    parser.add_argument("--vascan", help="Use a downloaded VASCAN archive")
+    args = parser.parse_args()
+    refresh(args.places, args.vascan)

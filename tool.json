@@ -1,16 +1,22 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "plantatlas",
+  "title": "Plant Atlas",
+  "description": "Find Canadian planting zones and look up native plant status by province.",
+  "category": "places",
+  "tags": [
+    "gardening",
+    "plants",
+    "hardiness",
+    "native species",
+    "Canada"
+  ],
+  "icon": "map",
+  "url": "/plantatlas/",
+  "source": "https://github.com/jsdyer/plantatlas",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "mixed",
+    "detail": "Canadian hardiness zones from NRCan and provincial plant status from VASCAN."
   }
 }

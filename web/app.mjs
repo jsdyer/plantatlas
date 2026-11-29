@@ -1,40 +1,66 @@
-import { cleanLines } from './model.mjs';
-const input = document.querySelector('#input');
-const output = document.querySelector('#output');
-const status = document.querySelector('#status');
-const copy = document.querySelector('#copy');
-function update() {
-  const result = cleanLines(input.value);
-  output.value = result.text;
-  status.textContent = result.count
-    ? `${result.count} unique ${result.count === 1 ? 'line' : 'lines'}. ${result.removed} ${result.removed === 1 ? 'duplicate' : 'duplicates'} removed.`
-    : 'Paste one item per line or restore the example.';
-  copy.disabled = result.count === 0;
+import { normalise, matchesPlant, validCoordinates } from './model.mjs';
+const $ = id => document.getElementById(id);
+let places = [], plants = [];
+function node(tag, text, className) { const result = document.createElement(tag); if (text) result.textContent = text; if (className) result.className = className; return result; }
+function showSuggestions() {
+  const query = normalise($('place').value).trim();
+  $('place-options').replaceChildren();
+  if (query.length < 2) return;
+  const found = places.filter(p => normalise(`${p.n} ${p.p}`).includes(query)).sort((a, b) => b.population - a.population).slice(0, 10);
+  for (const place of found) {
+    const button = node('button', `${place.n}, ${place.p}`); button.type = 'button';
+    button.addEventListener('click', () => { $('place').value = `${place.n}, ${place.p}`; $('latitude').value = place.lat; $('longitude').value = place.lon; $('place-options').replaceChildren(); checkZone(); });
+    $('place-options').append(button);
+  }
 }
-input.addEventListener('input', update);
-document.querySelector('#sample').addEventListener('click', () => {
-  input.value = input.defaultValue;
-  update();
-});
-document.querySelector('#clear').addEventListener('click', () => {
-  input.value = '';
-  update();
-  input.focus();
-});
-if (navigator.clipboard && window.isSecureContext) {
-  copy.hidden = false;
-  copy.disabled = true;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(output.value);
-      status.textContent = 'Result copied.';
-    } catch {
-      output.focus();
-      output.select();
-      status.textContent = 'Copy was unavailable. The result is selected so you can copy it manually.';
-    }
-  });
+async function checkZone() {
+  if (!$('latitude').value.trim() || !$('longitude').value.trim()) { $('zone-result').textContent = 'Enter a latitude and longitude.'; return; }
+  const latitude = Number($('latitude').value), longitude = Number($('longitude').value);
+  if (!validCoordinates(latitude, longitude)) { $('zone-result').textContent = 'Enter a valid latitude and longitude.'; return; }
+  $('zone-result').textContent = 'Checking the NRCan map…';
+  const params = new URLSearchParams({ geometry: `${longitude},${latitude}`, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: 'zone', returnGeometry: 'false', f: 'json' });
+  try {
+    const response = await fetch(`https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/PlantHardiness_en/MapServer/0/query?${params}`);
+    if (!response.ok) throw new Error('Service unavailable');
+    const data = await response.json();
+    if (data.error) throw new Error('Service error');
+    const found = [...new Set((data.features || []).map(feature => feature.attributes?.zone).filter(Boolean))];
+    $('zone-result').replaceChildren(node('strong', found.length ? `Canadian zone ${found.join(' / ')}` : 'No zone was returned for this point.'), node('p', `Point ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · NRCan 1991–2020 Canadian model.`));
+  } catch { $('zone-result').textContent = 'The NRCan map service could not be reached. Try again or explore the saved examples below.'; }
 }
-if (input.value) update();
-// Namespace future preference storage as coolcode:<tool-id>:<key>.
-// Do not persist pasted text or uploads by default.
+function renderPlants() {
+  const query = $('plant-query').value.trim();
+  const province = $('province').value;
+  $('plants').replaceChildren();
+  if (query.length < 2) { $('plant-status').textContent = 'Enter at least two characters to search plant names.'; return; }
+  const found = plants.filter(plant => matchesPlant(plant, query));
+  $('plant-status').textContent = `${found.length.toLocaleString('en-CA')} matching taxa. Showing up to 20.`;
+  for (const plant of found.slice(0, 20)) {
+    const article = node('article', '', 'record');
+    article.append(node('h3', plant.name), node('p', plant.common.slice(0, 5).join(' · ') || 'Common name not recorded'));
+    const statuses = plant.distribution.filter(row => row.province === province);
+    article.append(node('p', statuses.length ? statuses.map(row => [row.occurrence, row.establishment, row.remarks].filter(Boolean).join(' · ')).join('; ') : 'No status recorded for this taxon and jurisdiction in this snapshot.'));
+    for (const status of statuses) if (status.source) { const details = document.createElement('details'); details.append(node('summary', 'Source for this status'), node('p', status.source)); article.append(details); }
+    const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link); $('plants').append(article);
+  }
+}
+let timer;
+$('place').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showSuggestions, 150); });
+$('check-zone').addEventListener('click', checkZone);
+$('plant-query').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(renderPlants, 180); });
+$('province').addEventListener('change', renderPlants);
+try {
+  const load = async file => { const response = await fetch(new URL(`./data/${file}`, import.meta.url)); if (!response.ok) throw new Error(file); return response.json(); };
+  const [placeData, plantData, metadata] = await Promise.all([load('places.json'), load('plants.json'), load('metadata.json')]);
+  places = placeData; plants = plantData;
+  $('metadata').textContent = `${metadata.place_count.toLocaleString('en-CA')} place names · ${metadata.plant_count.toLocaleString('en-CA')} accepted plant taxa · downloaded ${metadata.retrieved}.`;
+  const params = new URLSearchParams(location.search);
+  if (params.has('lat') && params.has('lon')) {
+    $('latitude').value = params.get('lat'); $('longitude').value = params.get('lon');
+    $('place').value = params.get('place') || 'Selected point';
+    $('zone-result').textContent = 'Press Check zone to query this point.';
+  }
+  if (params.has('plant')) $('plant-query').value = params.get('plant');
+  if (params.has('province')) $('province').value = params.get('province');
+  renderPlants();
+} catch { $('plant-status').textContent = 'The saved plant data could not be loaded. Reload to try again.'; }
