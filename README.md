@@ -5,8 +5,10 @@ Find Canadian plant hardiness zones and explore VASCAN plant names and documente
 <!-- coolcode:guide -->
 Start with Halifax's 6b example or choose another community and check its coordinates against Natural Resources Canada's 1991–2020 Canadian hardiness map. Search VASCAN by common or scientific name and choose a province or territory to see recorded establishment status. Hardiness and native status answer different questions, and an unreported status is not evidence of absence.
 
-Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label. The [saved Ontario Butternut result](https://coolcode.ca/plantatlas/places/butternut-ontario-species-at-risk/) includes the federal and regional records in its published HTML.
+Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label. The saved Ontario Butternut result includes the federal and regional records.
 <!-- /coolcode:guide -->
+
+[Read the federal listing and scientific assessment for Butternut in Ontario](https://coolcode.ca/plantatlas/places/butternut-ontario-species-at-risk/).
 
 ## Sources and privacy
 
