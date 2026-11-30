@@ -45,6 +45,36 @@ def read_places(raw):
     return places
 
 
+def accepted_canonical(row):
+    genus = row['genus'].strip()
+    species = row['specificEpithet'].strip()
+    if not genus or not species or '×' in row['scientificName']:
+        return None
+    rank = row['taxonRank'].casefold()
+    epithet = row['infraspecificEpithet'].strip()
+    if rank == 'species' and not epithet:
+        return f'{genus} {species}'
+    marker = {'subspecies':'subsp.', 'variety':'var.'}.get(rank)
+    if marker and epithet:
+        return f'{genus} {species} {marker} {epithet}'
+    return None
+
+
+def canonical_names(raw, plants):
+    """Require matching accepted ID and full source name and a single accepted taxon per canonical."""
+    imported = {p['id']: p['name'] for p in plants}
+    by_name = defaultdict(list)
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive, archive.open('taxon.txt') as source:
+        for row in csv.DictReader(io.TextIOWrapper(source, encoding='utf-8-sig'), delimiter='\t'):
+            if row['taxonomicStatus'].lower() != 'accepted':
+                continue
+            name = accepted_canonical(row)
+            if name:
+                by_name[name].append((row['id'], row['scientificName']))
+    return {matches[0][0]: name for name, matches in by_name.items()
+            if len(matches) == 1 and imported.get(matches[0][0]) == matches[0][1]}
+
+
 def read_plants(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         def table(name):
@@ -94,7 +124,9 @@ def atomic_json(path, value):
 
 def refresh(place_file=None, plant_file=None):
     places = read_places(download(PLACES_URL, place_file))
-    plants = read_plants(download(PLANTS_URL, plant_file))
+    plant_source = download(PLANTS_URL, plant_file)
+    plants = read_plants(plant_source)
+    names = canonical_names(plant_source, plants)
     selected = []
     for name, province in EXAMPLES:
         matches = [p for p in places if p["n"].casefold() == name.casefold() and p["p"] == province]
@@ -108,6 +140,7 @@ def refresh(place_file=None, plant_file=None):
     dest.mkdir(parents=True, exist_ok=True)
     atomic_json(dest / "places.json", places)
     atomic_json(dest / "plants.json", plants)
+    atomic_json(dest / "canonical-names.json", names)
     atomic_json(dest / "zones.json", examples)
     atomic_json(dest / "metadata.json", {"retrieved": datetime.now(timezone.utc).date().isoformat(), "place_count": len(places), "plant_count": len(plants), "zone_edition": "Canadian plant hardiness, 1991–2020"})
     print(f'Saved {len(places):,} places, {len(plants):,} accepted taxa and {len(examples)} zone examples')

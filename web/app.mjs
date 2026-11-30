@@ -1,15 +1,49 @@
-import { normalise, matchesPlant, validCoordinates } from './model.mjs';
+import { normalise, matchesPlant, validCoordinates, federalMatches } from './model.mjs';
+const listingBase = 'https://coolcode.ca/saraatlas/data/';
 let listingPromise;
-async function showLegalStatus(article,name) {
-  const base='https://coolcode.ca/saraatlas/data/';
-  listingPromise ??= fetch(base+'index.json').then(async response=>{
-    if (!response.ok)throw Error();const index=await response.json();
-    const sets=await Promise.all(index.groups.map(async g=>{const res=await fetch(base+g.file);if(!res.ok)throw Error();return res.json();}));
-    return sets.flat().filter(r=>['Plants','Mosses','Lichens'].includes(r[2]));
-  }).catch(()=>{listingPromise=null;return [];});
-  const norm=s=>String(s).trim().toLowerCase();
-  for(const row of (await listingPromise).filter(r=>norm(r[3])===norm(name))) {
-    article.append(node('p','Federal Schedule 1 · '+row[1]+' · '+row[4]));
+async function readJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Federal listings are unavailable');
+  return response.json();
+}
+async function federalListings() {
+  if (!listingPromise) {
+    listingPromise = (async () => {
+      const [index, names] = await Promise.all([
+        readJson(listingBase + 'index.json'),
+        readJson(new URL('./data/canonical-names.json', import.meta.url))
+      ]);
+      const groups = await Promise.all(index.groups.map(group => readJson(listingBase + group.file)));
+      return {names, rows: groups.flat(), period: index.period};
+    })().catch(error => { listingPromise = null; throw error; });
+  }
+  return listingPromise;
+}
+async function showFederalStatus(article, plant) {
+  const link = node('a','Explore federal species-at-risk records');
+  const updateLink = name => { link.href = 'https://coolcode.ca/saraatlas/?' + new URLSearchParams({q:name}); };
+  updateLink(plant.name);
+  article.append(document.createTextNode(' · '), link);
+  try {
+    const {names, rows, period} = await federalListings();
+    const scientific = names[plant.id];
+    if (!scientific) return;
+    updateLink(scientific);
+    const matches = federalMatches(rows, scientific);
+    if (!matches.length) return;
+    const section = node('section');
+    section.append(node('h4','Federal species-at-risk records'), node('p',period));
+    for (const row of matches) {
+      const status = node('p');
+      status.append(node('strong',row[0] + ' · ' + row[4]), document.createElement('br'),
+                    document.createTextNode('Schedule 1 legal status: ' + row[1]), document.createElement('br'),
+                    document.createTextNode(row[5] ? 'COSEWIC assessment: ' + row[5] + (row[6] ? ' · ' + row[6] : '') :
+                      'A matching COSEWIC assessment was unavailable for this listing.'));
+      section.append(status);
+    }
+    article.append(section);
+  } catch {
+    article.append(node('p','Federal records could not load. Open SARA Atlas to search its listings.'));
   }
 }
 const $ = id => document.getElementById(id);
@@ -54,7 +88,8 @@ function renderPlants() {
     const statuses = plant.distribution.filter(row => row.province === province);
     article.append(node('p', statuses.length ? statuses.map(row => [row.occurrence, row.establishment, row.remarks].filter(Boolean).join(' · ')).join('; ') : 'No status recorded for this taxon and jurisdiction in this snapshot.'));
     for (const status of statuses) if (status.source) { const details = document.createElement('details'); details.append(node('summary', 'Source for this status'), node('p', status.source)); article.append(details); }
-    const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link); const risk=node('a','Check federal species-at-risk status'); risk.href='https://coolcode.ca/saraatlas/?'+new URLSearchParams({q:plant.name});article.append(document.createTextNode(' · '),risk); showLegalStatus(article,plant.name); $('plants').append(article);
+    const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link);
+    showFederalStatus(article, plant); $('plants').append(article);
   }
 }
 let timer;

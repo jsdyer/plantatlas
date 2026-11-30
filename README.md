@@ -5,12 +5,14 @@ Find Canadian plant hardiness zones and explore VASCAN plant names and documente
 <!-- coolcode:guide -->
 Start with Halifax's 6b example or choose another community and check its coordinates against Natural Resources Canada's 1991–2020 Canadian hardiness map. Search VASCAN by common or scientific name and choose a province or territory to see recorded establishment status. Hardiness and native status answer different questions, and an unreported status is not evidence of absence.
 
-Plant results link to Schedule 1. A unique scientific name can have several legally listed populations, so each matching legal entry keeps its population label.
+Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label.
 <!-- /coolcode:guide -->
 
 ## Sources and privacy
 
 The hardiness map is Natural Resources Canada's fourth edition, under the Open Government Licence – Canada. Looking up a zone sends the chosen coordinates to its map service. The saved place names and coordinates are from GeoNames under CC BY 4.0. Plant taxonomy and provincial distributions are from Canadensys VASCAN under CC0 1.0; attribution and original citations are retained. Plant searches run in the browser. Source retrieval dates are shown separately from the 1991–2020 climate period.
+
+Federal records come from [SARA Atlas](https://coolcode.ca/saraatlas/), which publishes the Schedule 1 consolidation and uniquely matched Parks Canada COSEWIC assessments. The page displays the edition of the law and the date of each available assessment separately. For matching, `canonical-names.json` uses the VASCAN genus, species, rank and infraspecific epithet for a unique accepted taxon. Hybrids, ambiguous names, synonyms and inexact matches are excluded from automatic display. Searching SARA Atlas remains available. A missing match establishes no conservation status.
 
 ## Refresh and publication
 

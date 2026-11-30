@@ -24,11 +24,23 @@ def main():
                 page = browser.new_page(viewport={'width': 390, 'height': 844})
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
+                assessment = ['Butternut', 'Endangered', 'Plants', 'Juglans cinerea', 'Whole listed entry',
+                              'E - Endangered (E)', '2017-04-28', 'Plants']
+                def federal_data(route):
+                    if route.request.url.endswith('/index.json'):
+                        route.fulfill(json={'groups': [{'file': 'plants.json'}], 'period': 'Test consolidation'})
+                    else:
+                        route.fulfill(json=[assessment])
+                page.route('https://coolcode.ca/saraatlas/data/**', federal_data)
                 page.goto(f'http://127.0.0.1:{server.server_port}/example-tool/')
                 page.wait_for_selector('#plants .record', timeout=30000)
                 assert 'matching taxa' in page.locator('#plant-status').inner_text()
                 assert page.locator('#place').bounding_box()['y'] < 844
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.get_by_role('link',name='Try Butternut in Ontario').click()
+                page.get_by_text('Schedule 1 legal status: Endangered', exact=False).first.wait_for()
+                assert '2017-04-28' in page.locator('#plants').inner_text()
+                assert 'Test consolidation' in page.locator('#plants').inner_text()
                 page.locator('#plant-query').fill('<img src=x onerror=alert(1)>')
                 page.wait_for_timeout(350)
                 assert page.locator('img').count() == 0
