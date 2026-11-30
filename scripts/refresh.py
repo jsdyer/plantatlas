@@ -12,6 +12,7 @@ import tempfile
 from urllib.parse import urlencode
 import urllib.request
 import zipfile
+from federal import saved_listings
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACES_URL = "https://download.geonames.org/export/dump/CA.zip"
@@ -127,6 +128,7 @@ def refresh(place_file=None, plant_file=None):
     plant_source = download(PLANTS_URL, plant_file)
     plants = read_plants(plant_source)
     names = canonical_names(plant_source, plants)
+    federal = saved_listings(json.loads((ROOT / "web/federal-examples.json").read_text()), names)
     selected = []
     for name, province in EXAMPLES:
         matches = [p for p in places if p["n"].casefold() == name.casefold() and p["p"] == province]
@@ -141,6 +143,7 @@ def refresh(place_file=None, plant_file=None):
     atomic_json(dest / "places.json", places)
     atomic_json(dest / "plants.json", plants)
     atomic_json(dest / "canonical-names.json", names)
+    atomic_json(dest / "federal-listings.json", federal)
     atomic_json(dest / "zones.json", examples)
     atomic_json(dest / "metadata.json", {"retrieved": datetime.now(timezone.utc).date().isoformat(), "place_count": len(places), "plant_count": len(plants), "zone_edition": "Canadian plant hardiness, 1991–2020"})
     print(f'Saved {len(places):,} places, {len(plants):,} accepted taxa and {len(examples)} zone examples')
