@@ -1,4 +1,17 @@
 import { normalise, matchesPlant, validCoordinates } from './model.mjs';
+let listingPromise;
+async function showLegalStatus(article,name) {
+  const base='https://coolcode.ca/saraatlas/data/';
+  listingPromise ??= fetch(base+'index.json').then(async response=>{
+    if (!response.ok)throw Error();const index=await response.json();
+    const sets=await Promise.all(index.groups.map(async g=>{const res=await fetch(base+g.file);if(!res.ok)throw Error();return res.json();}));
+    return sets.flat().filter(r=>['Plants','Mosses','Lichens'].includes(r[2]));
+  }).catch(()=>{listingPromise=null;return [];});
+  const norm=s=>String(s).trim().toLowerCase();
+  for(const row of (await listingPromise).filter(r=>norm(r[3])===norm(name))) {
+    article.append(node('p','Federal Schedule 1 · '+row[1]+' · '+row[4]));
+  }
+}
 const $ = id => document.getElementById(id);
 let places = [], plants = [];
 function node(tag, text, className) { const result = document.createElement(tag); if (text) result.textContent = text; if (className) result.className = className; return result; }
@@ -41,7 +54,7 @@ function renderPlants() {
     const statuses = plant.distribution.filter(row => row.province === province);
     article.append(node('p', statuses.length ? statuses.map(row => [row.occurrence, row.establishment, row.remarks].filter(Boolean).join(' · ')).join('; ') : 'No status recorded for this taxon and jurisdiction in this snapshot.'));
     for (const status of statuses) if (status.source) { const details = document.createElement('details'); details.append(node('summary', 'Source for this status'), node('p', status.source)); article.append(details); }
-    const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link); $('plants').append(article);
+    const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link); const risk=node('a','Check federal species-at-risk status'); risk.href='https://coolcode.ca/saraatlas/?'+new URLSearchParams({q:plant.name});article.append(document.createTextNode(' · '),risk); showLegalStatus(article,plant.name); $('plants').append(article);
   }
 }
 let timer;

@@ -4,6 +4,8 @@ Find Canadian plant hardiness zones and explore VASCAN plant names and documente
 
 <!-- coolcode:guide -->
 Start with Halifax's 6b example or choose another community and check its coordinates against Natural Resources Canada's 1991–2020 Canadian hardiness map. Search VASCAN by common or scientific name and choose a province or territory to see recorded establishment status. Hardiness and native status answer different questions, and an unreported status is not evidence of absence.
+
+Plant results link to Schedule 1. A unique scientific name can have several legally listed populations, so each matching legal entry keeps its population label.
 <!-- /coolcode:guide -->
 
 ## Sources and privacy
