@@ -17,6 +17,15 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Canadian hardiness zones from NRCan and provincial plant status from VASCAN."
+    "detail": "Canadian hardiness zones from NRCan and provincial plant status from VASCAN.",
+    "cadence": "Monthly for saved data. NRCan map lookups on demand.",
+    "probes": [
+      {
+        "label": "Saved plant and place data checked",
+        "url": "https://coolcode.ca/plantatlas/data/metadata.json",
+        "path": ["checked_at"],
+        "count_at": {"path": ["plant_count"], "unit": "accepted plant taxa"}
+      }
+    ]
   }
 }

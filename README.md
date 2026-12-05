@@ -18,7 +18,9 @@ Federal records come from [SARA Atlas](https://coolcode.ca/saraatlas/), which pu
 
 ## Refresh and publication
 
-Run `python3 scripts/refresh.py` to download the current GeoNames Canadian place archive and VASCAN Darwin Core archive and check the configured sample points against NRCan. For a previously downloaded copy, use `--places /path/CA.zip --vascan /path/vascan.zip`. Validate changes, run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py`. Commit and push `main` to publish. There is no scheduled collector or API key.
+GitHub Actions checks the GeoNames Canadian place archive, VASCAN Darwin Core archive, NRCan example points and saved federal records monthly. Run **Browser tool · Check and publish** on `main` to check sooner. The workflow tests the new data and publishes it only after the full check succeeds. A failed source or missing zone example leaves the prior bundle online. The separate schedule guard can re-enable the collector after inactivity. No API key is required.
+
+`web/data/metadata.json` records the successful live check as `checked_at` and the VASCAN publication date from the downloaded archive as `vascan_edition`. The NRCan map's 1991–2020 climate period is separate. For a local import run `python3 scripts/refresh.py`. To reproduce a prior edition, add `--places /path/CA.zip --vascan /path/vascan.zip`. Imports using local archives omit `checked_at`. Validate changes with `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py` before committing.
 
 ## Expand or customize
 

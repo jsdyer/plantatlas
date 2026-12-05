@@ -101,7 +101,8 @@ try {
   const load = async file => { const response = await fetch(new URL(`./data/${file}`, import.meta.url)); if (!response.ok) throw new Error(file); return response.json(); };
   const [placeData, plantData, metadata] = await Promise.all([load('places.json'), load('plants.json'), load('metadata.json')]);
   places = placeData; plants = plantData;
-  $('metadata').textContent = `${metadata.place_count.toLocaleString('en-CA')} place names · ${metadata.plant_count.toLocaleString('en-CA')} accepted plant taxa · downloaded ${metadata.retrieved}.`;
+  const edition = metadata.vascan_edition ? ` · VASCAN edition ${metadata.vascan_edition}` : '';
+  $('metadata').textContent = `${metadata.place_count.toLocaleString('en-CA')} place names · ${metadata.plant_count.toLocaleString('en-CA')} accepted plant taxa${edition} · downloaded ${metadata.retrieved}.`;
   const params = new URLSearchParams(location.search);
   if (params.has('lat') && params.has('lon')) {
     $('latitude').value = params.get('lat'); $('longitude').value = params.get('lon');

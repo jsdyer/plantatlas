@@ -4,14 +4,16 @@ import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import csv
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
 from urllib.parse import urlencode
 import urllib.request
 import zipfile
+from xml.etree import ElementTree
 from federal import saved_listings
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +78,13 @@ def canonical_names(raw, plants):
             if len(matches) == 1 and imported.get(matches[0][0]) == matches[0][1]}
 
 
+def plant_edition(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        metadata = ElementTree.fromstring(archive.read("eml.xml"))
+    published = metadata.findtext("{*}dataset/{*}pubDate", "").strip()
+    return date.fromisoformat(published).isoformat()
+
+
 def read_plants(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         def table(name):
@@ -110,7 +119,9 @@ def zone_for(place):
         data = json.loads(download(ZONE_URL + "?" + urlencode(params)))
         features = data.get("features", [])
         if features:
-            return {**place, "zone": features[0]["attributes"]["zone"]}
+            zone = features[0]["attributes"]["zone"]
+            if isinstance(zone, str) and re.fullmatch(r"[0-9]{1,2}[ab]", zone):
+                return {**place, "zone": zone}
     except (OSError, KeyError, ValueError):
         return None
     return None
@@ -127,26 +138,39 @@ def refresh(place_file=None, plant_file=None):
     places = read_places(download(PLACES_URL, place_file))
     plant_source = download(PLANTS_URL, plant_file)
     plants = read_plants(plant_source)
+    edition = plant_edition(plant_source)
     names = canonical_names(plant_source, plants)
     federal = saved_listings(json.loads((ROOT / "web/federal-examples.json").read_text()), names)
     selected = []
     for name, province in EXAMPLES:
         matches = [p for p in places if p["n"].casefold() == name.casefold() and p["p"] == province]
-        if matches:
-            selected.append(max(matches, key=lambda p: p["population"]))
+        if not matches:
+            raise ValueError(f"GeoNames example missing: {name}, {province}. Previous data was kept.")
+        selected.append(max(matches, key=lambda p: p["population"]))
     with ThreadPoolExecutor(max_workers=8) as pool:
-        examples = [result for result in pool.map(zone_for, selected) if result]
-    if len(examples) < 10:
-        raise ValueError("Too few NRCan zone examples were available; previous data was kept")
+        outcomes = list(pool.map(zone_for, selected))
+    missing = [f'{place["n"]}, {place["p"]}' for place, zone in zip(selected, outcomes) if zone is None]
+    if missing:
+        raise ValueError(f"NRCan zone examples unavailable: {'; '.join(missing)}. Previous data was kept.")
+    retrieved = datetime.now(timezone.utc).date().isoformat()
+    metadata = {
+        "retrieved": retrieved,
+        "place_count": len(places),
+        "plant_count": len(plants),
+        "vascan_edition": edition,
+        "zone_edition": "Canadian plant hardiness, 1991–2020",
+    }
+    if place_file is None and plant_file is None:
+        metadata["checked_at"] = retrieved
     dest = ROOT / "web/data"
     dest.mkdir(parents=True, exist_ok=True)
     atomic_json(dest / "places.json", places)
     atomic_json(dest / "plants.json", plants)
     atomic_json(dest / "canonical-names.json", names)
     atomic_json(dest / "federal-listings.json", federal)
-    atomic_json(dest / "zones.json", examples)
-    atomic_json(dest / "metadata.json", {"retrieved": datetime.now(timezone.utc).date().isoformat(), "place_count": len(places), "plant_count": len(plants), "zone_edition": "Canadian plant hardiness, 1991–2020"})
-    print(f'Saved {len(places):,} places, {len(plants):,} accepted taxa and {len(examples)} zone examples')
+    atomic_json(dest / "zones.json", outcomes)
+    atomic_json(dest / "metadata.json", metadata)
+    print(f'Saved {len(places):,} places, {len(plants):,} accepted taxa and {len(outcomes)} zone examples')
 
 
 if __name__ == "__main__":

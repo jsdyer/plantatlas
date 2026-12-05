@@ -2,9 +2,12 @@ import csv
 import io
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import refresh
 from refresh import canonical_names
 
 class BotanicalJoinTests(unittest.TestCase):
@@ -30,7 +33,6 @@ class BotanicalJoinTests(unittest.TestCase):
 
     def test_saved_butternut_contains_separate_status_and_date_in_canonical_html(self):
         import json
-        import tempfile
         from results_pages import write_federal_examples
         data = Path(__file__).resolve().parents[1] / 'web/data'
         plants = json.loads((data/'plants.json').read_text())
@@ -44,3 +46,25 @@ class BotanicalJoinTests(unittest.TestCase):
                 self.assertIn(label, page)
             for row in federal['species'][example['scientific']]:
                 self.assertIn(row[6], page)
+
+    def test_failed_zone_check_preserves_existing_bundle(self):
+        places = [{"n": "Halifax", "p": "NS", "population": 1},
+                  {"n": "Victoria", "p": "BC", "population": 1}]
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            bundle = project / "web/data"
+            bundle.mkdir(parents=True)
+            (project / "web/federal-examples.json").write_text("[]")
+            previous = '{"checked_at":"2026-11-29"}'
+            (bundle / "metadata.json").write_text(previous)
+            with patch.multiple(
+                refresh, ROOT=project, EXAMPLES=[("Halifax", "NS"), ("Victoria", "BC")],
+                download=lambda *args: b"archive", read_places=lambda _: places,
+                read_plants=lambda _: [], plant_edition=lambda _: "2026-08-04",
+                canonical_names=lambda *args: {}, saved_listings=lambda *args: {},
+                zone_for=lambda place: {**place, "zone": "6b"} if place["p"] == "NS" else None,
+            ):
+                with self.assertRaisesRegex(ValueError, "NRCan zone examples unavailable: Victoria, BC"):
+                    refresh.refresh()
+            self.assertEqual((bundle / "metadata.json").read_text(), previous)
+            self.assertEqual(list(bundle.iterdir()), [bundle / "metadata.json"])
