@@ -27,3 +27,11 @@ GitHub Actions checks the GeoNames Canadian place archive, VASCAN Darwin Core ar
 To add a saved federal record, add an exact scientific name, VASCAN region code, province name, title and permanent slug to `web/federal-examples.json` and run the normal refresh. It retains the source edition, assessment dates and data for each configured example in `web/data/federal-listings.json`. Build offline to regenerate its permanent page and include it in the project sitemap.
 
 Edit `EXAMPLES` in `scripts/refresh.py` to add a saved community, then refresh and build to update the example pages and sitemap. Any place in the imported GeoNames Canadian populated-place catalogue can be searched, and visitors can check any valid coordinates using the live NRCan service. VASCAN contains accepted taxa, common names, synonyms and source-provided regional distribution fields; an absent regional statement remains unknown.
+
+### Navigation on subpages
+
+Keep the CoolCode tool home link and search on independently opened records
+and guides. Pages without the shared layout use `/assets/tool-finder.js` alone,
+which adds no visit counter. After editing a template, run
+`python3 scripts/build.py` and publish through the existing main branch
+workflow. Check a nested page on CoolCode after deployment.
