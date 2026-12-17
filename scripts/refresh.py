@@ -85,6 +85,18 @@ def plant_edition(raw):
     return date.fromisoformat(published).isoformat()
 
 
+def jurisdiction(row):
+    """Keep the two VASCAN floristic areas separate inside the NL selection."""
+    if row["countryCode"] != "CA":
+        return None
+    if not row["locationID"] and row["locality"] in ("Newfoundland", "Labrador"):
+        return {"province": "NL", "area": row["locality"]}
+    code = row["locationID"].removeprefix("ISO3166-2:CA-")
+    if code not in ADMIN.values():
+        raise ValueError("Unknown Canadian VASCAN jurisdiction")
+    return {"province": code}
+
+
 def read_plants(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         def table(name):
@@ -105,9 +117,12 @@ def read_plants(raw):
                 target["common"].append(row["vernacularName"])
         for row in table("distribution.txt"):
             target = taxa.get(row["id"])
-            code = row["locationID"].removeprefix("ISO3166-2:CA-")
-            if target is not None and code in set(ADMIN.values()):
-                target["distribution"].append({"province": code, "occurrence": row["occurrenceStatus"], "establishment": row["establishmentMeans"], "source": row["source"], "remarks": row["occurrenceRemarks"]})
+            location = jurisdiction(row)
+            if target is not None and location:
+                target["distribution"].append({**location, "occurrence": row["occurrenceStatus"], "establishment": row["establishmentMeans"], "source": row["source"], "remarks": row["occurrenceRemarks"]})
+    areas = {d.get("area", d["province"]) for t in taxa.values() for d in t["distribution"]}
+    if areas != (set(ADMIN.values()) - {"NL"}) | {"Labrador", "Newfoundland"}:
+        raise ValueError("VASCAN jurisdiction coverage changed. Check source codes and localities.")
     if len(taxa) < 7000:
         raise ValueError("VASCAN archive is unexpectedly small")
     return sorted(taxa.values(), key=lambda row: row["name"])

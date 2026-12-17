@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
 import threading
@@ -20,7 +21,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
                 page = browser.new_page(viewport={'width': 390, 'height': 844})
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
@@ -45,6 +46,16 @@ def main():
                 page.wait_for_timeout(350)
                 assert page.locator('img').count() == 0
                 assert '0 matching taxa' in page.locator('#plant-status').inner_text()
+                page.route('**/canopycensus/data/tree-species.json',lambda r:r.fulfill(json={
+                    'schema':1,'cities':{'halifax':{'total':10,'name':'Halifax','checked':'2026-01-01',
+                    'counts':{'Acer rubrum':7}}}}))
+                page.goto(f'http://127.0.0.1:{server.server_port}/example-tool/?taxon=9212&species=Acer+rubrum&province=NS#native')
+                a=page.locator('.field-links a').first
+                assert a.get_attribute('href')=='/canopycensus/?city=halifax&species=Acer+rubrum#search'
+                assert 'Acer rubrum var. rubrum' in page.locator('#plants').inner_text()
+                page.locator('#province').select_option('NL')
+                assert 'Newfoundland ·' in page.locator('#plants').inner_text()
+                assert not page.locator('.field-links a').count()
                 assert not errors, errors
                 browser.close()
         finally:

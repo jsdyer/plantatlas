@@ -6,6 +6,8 @@ Find Canadian plant hardiness zones and explore VASCAN plant names and documente
 Start with Halifax's 6b example or choose another community and check its coordinates against Natural Resources Canada's 1991–2020 Canadian hardiness map. Search VASCAN by common or scientific name and choose a province or territory to see recorded establishment status. Hardiness and native status answer different questions, and an unreported status is not evidence of absence.
 
 Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label. The saved Ontario Butternut result includes the federal and regional records.
+
+Try red maple in Nova Scotia. Compare each named variety’s status, then follow the links to the Halifax tree inventory or the recorded first bloom. Choose Newfoundland and Labrador to see separately labelled statements for each area where available.
 <!-- /coolcode:guide -->
 
 [Read the federal listing and scientific assessment for Butternut in Ontario](https://coolcode.ca/plantatlas/places/butternut-ontario-species-at-risk/).
@@ -21,6 +23,12 @@ Federal records come from [SARA Atlas](https://coolcode.ca/saraatlas/), which pu
 GitHub Actions checks the GeoNames Canadian place archive, VASCAN Darwin Core archive, NRCan example points and saved federal records monthly. Run **Browser tool · Check and publish** on `main` to check sooner. The workflow tests the new data and publishes it only after the full check succeeds. A failed source or missing zone example leaves the prior bundle online. The separate schedule guard can re-enable the collector after inactivity. No API key is required.
 
 `web/data/metadata.json` records the successful live check as `checked_at` and the VASCAN publication date from the downloaded archive as `vascan_edition`. The NRCan map's 1991–2020 climate period is separate. For a local import run `python3 scripts/refresh.py`. To reproduce a prior edition, add `--places /path/CA.zip --vascan /path/vascan.zip`. Imports using local archives omit `checked_at`. Validate changes with `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py` before committing.
+
+## Explore the same species
+
+The species view checks the accepted VASCAN ID, scientific name and region together. It matches against the public files `/canopycensus/data/tree-species.json` and `/springclock/data/plant-links.json` in the browser. A link carries a botanical selection and destination filters. No coordinates or private search terms travel with it. A municipal planting cannot prove native status, and province-wide observations cannot date a particular tree.
+
+VASCAN supplies distinct Canadian localities for Newfoundland and Labrador with blank location IDs. The importer keeps each area, citation and status under the NL selection, checks all 14 areas, and stops on an unknown Canadian jurisdiction. When only finer ranks have statements, the app displays them under their own VASCAN names.
 
 ## Expand or customize
 

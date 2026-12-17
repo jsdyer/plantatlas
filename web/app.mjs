@@ -1,3 +1,38 @@
+import {fieldLinks,matchTaxon,belowSpecies} from './field.mjs';
+let requested=null, canonical={}, indexes;
+const namesFile = new URL('./data/canonical-names.json',import.meta.url);
+let scientificNames;
+function loadNames() {
+  return scientificNames ||= readJson(namesFile);
+}
+function publicIndexes() {
+  // Both files are shared by all visitors. No name, search string or coordinates go to either tool.
+  const load=async path=>{
+    try {
+      const response=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer'});
+      return response.ok ? await response.json() : null;
+    } catch {return null;}
+  };
+  return indexes ||= Promise.all([load('/canopycensus/data/tree-species.json'),load('/springclock/data/plant-links.json')]);
+}
+async function fieldNotes(article,plant,province,region) {
+  const name=canonical[plant.id];
+  if (!name || !(plant.name===name || plant.name.startsWith(name+' '))) return;
+  const [trees,spring]=await publicIndexes();
+  if (!article.isConnected) return;
+  const links=fieldLinks(plant.id,name,province,trees,spring);
+  if (!links.length) return;
+  const panel=node('aside','','field-links');
+  panel.append(node('h4','More records for '+name+' in '+region));
+  for (const dest of links) {
+    const a=node('a',dest.label+' →');
+    a.href=dest.href;
+    a.referrerPolicy='no-referrer';
+    panel.append(a,node('small',dest.note));
+  }
+  panel.append(node('p','Tree inventories include planted specimens. Seasonal reports cover the province and can come from different sites each year.'));
+  article.append(panel);
+}
 import { normalise, matchesPlant, validCoordinates, federalMatches } from './model.mjs';
 const listingBase = 'https://coolcode.ca/saraatlas/data/';
 let listingPromise;
@@ -11,7 +46,7 @@ async function federalListings() {
     listingPromise = (async () => {
       const [index, names] = await Promise.all([
         readJson(listingBase + 'index.json'),
-        readJson(new URL('./data/canonical-names.json', import.meta.url))
+        loadNames()
       ]);
       const groups = await Promise.all(index.groups.map(group => readJson(listingBase + group.file)));
       return {names, rows: groups.flat(), period: index.period};
@@ -75,31 +110,77 @@ async function checkZone() {
     $('zone-result').replaceChildren(node('strong', found.length ? `Canadian zone ${found.join(' / ')}` : 'No zone was returned for this point.'), node('p', `Point ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · NRCan 1991–2020 Canadian model.`));
   } catch { $('zone-result').textContent = 'The NRCan map service could not be reached. Try again or explore the saved examples below.'; }
 }
+function addStatus(article,rows) {
+  for (const row of rows) {
+    article.append(node('p',[row.area,row.occurrence,row.establishment,row.remarks].filter(Boolean).join(' · ')));
+    if (!row.source) continue;
+    const details=node('details');
+    details.append(node('summary','Source for this status'),node('p',row.source));
+    article.append(details);
+  }
+}
 function renderPlants() {
   const query = $('plant-query').value.trim();
   const province = $('province').value;
   $('plants').replaceChildren();
+  if (requested?.invalid) {
+    $('plant-status').textContent='We couldn’t match this link to one accepted species and region. Enter a plant name to start a new search.';
+    return;
+  }
   if (query.length < 2) { $('plant-status').textContent = 'Enter at least two characters to search plant names.'; return; }
-  const found = plants.filter(plant => matchesPlant(plant, query));
+  const found = plants.filter(plant => requested ? plant.id===requested.taxon : matchesPlant(plant, query));
   $('plant-status').textContent = `${found.length.toLocaleString('en-CA')} matching taxa. Showing up to 20.`;
+  const region=$('province').selectedOptions[0]?.textContent;
+  if (requested) $('plant-status').textContent='Exact VASCAN species · '+region+'. Edit the plant name to search all taxa.';
   for (const plant of found.slice(0, 20)) {
     const article = node('article', '', 'record');
     article.append(node('h3', plant.name), node('p', plant.common.slice(0, 5).join(' · ') || 'Common name not recorded'));
     const statuses = plant.distribution.filter(row => row.province === province);
-    article.append(node('p', statuses.length ? statuses.map(row => [row.occurrence, row.establishment, row.remarks].filter(Boolean).join(' · ')).join('; ') : 'No status recorded for this taxon and jurisdiction in this snapshot.'));
-    for (const status of statuses) if (status.source) { const details = document.createElement('details'); details.append(node('summary', 'Source for this status'), node('p', status.source)); article.append(details); }
+    addStatus(article,statuses);
+    if (!statuses.length) {
+      article.append(node('p','No status recorded for this taxon and jurisdiction in this snapshot.'));
+      const children=belowSpecies(plants,canonical,canonical[plant.id],province);
+      if (children.length) {
+        article.append(node('h4','Varieties or subspecies in '+region),
+          node('p','Each status below applies only to the named variety or subspecies. A species name alone can’t identify which one you saw.'));
+        for (const child of children) {
+          const a=node('a',canonical[child.id]);
+          a.href='https://data.canadensys.net/vascan/taxon/'+encodeURIComponent(child.id);
+          article.append(a);
+          addStatus(article,child.distribution.filter(r=>r.province===province));
+        }
+      }
+    }
     const link = node('a', 'View VASCAN record'); link.href = `https://data.canadensys.net/vascan/taxon/${encodeURIComponent(plant.id)}`; article.append(link);
     showFederalStatus(article, plant); $('plants').append(article);
+    fieldNotes(article,plant,province,region);
   }
 }
 let timer;
 $('place').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showSuggestions, 150); });
 $('check-zone').addEventListener('click', checkZone);
-$('plant-query').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(renderPlants, 180); });
-$('province').addEventListener('change', renderPlants);
+let searchTimer;
+$('plant-query').addEventListener('input', () => {
+  if (requested) {
+    requested=null;
+    history.replaceState(null,'',location.pathname+'#native');
+    $('plants').replaceChildren();
+  }
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(renderPlants,180);
+});
+$('province').addEventListener('change', () => {
+  if (requested && !requested.invalid) {
+    requested.province=$('province').value;
+    history.replaceState(null,'',location.pathname+'?'+new URLSearchParams(requested)+'#native');
+  }
+  renderPlants();
+});
 try {
   const load = async file => { const response = await fetch(new URL(`./data/${file}`, import.meta.url)); if (!response.ok) throw new Error(file); return response.json(); };
-  const [placeData, plantData, metadata] = await Promise.all([load('places.json'), load('plants.json'), load('metadata.json')]);
+  const [placeData, plantData, metadata,names] = await Promise.all([
+    load('places.json'), load('plants.json'), load('metadata.json'), loadNames().catch(()=>({}))]);
+  canonical=names;
   places = placeData; plants = plantData;
   const edition = metadata.vascan_edition ? ` · VASCAN edition ${metadata.vascan_edition}` : '';
   $('metadata').textContent = `${metadata.place_count.toLocaleString('en-CA')} place names · ${metadata.plant_count.toLocaleString('en-CA')} accepted plant taxa${edition} · downloaded ${metadata.retrieved}.`;
@@ -109,7 +190,10 @@ try {
     $('place').value = params.get('place') || 'Selected point';
     $('zone-result').textContent = 'Press Check zone to query this point.';
   }
-  if (params.has('plant')) $('plant-query').value = params.get('plant');
-  if (params.has('province')) $('province').value = params.get('province');
+  const provinces=Array.from($('province').options,x=>x.value);
+  requested=matchTaxon(params,canonical,plants,provinces);
+  if (requested) $('plant-query').value=requested.species || '';
+  else if (params.has('plant')) $('plant-query').value=params.get('plant');
+  if (provinces.includes(params.get('province'))) $('province').value=params.get('province');
   renderPlants();
 } catch { $('plant-status').textContent = 'The saved plant data could not be loaded. Reload to try again.'; }
