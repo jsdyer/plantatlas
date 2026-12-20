@@ -84,18 +84,52 @@ async function showFederalStatus(article, plant) {
 const $ = id => document.getElementById(id);
 let places = [], plants = [];
 function node(tag, text, className) { const result = document.createElement(tag); if (text) result.textContent = text; if (className) result.className = className; return result; }
+// Editing a point invalidates both its old label and any pending map result.
+let zoneRequest = 0;
+function pendingPoint(manual) {
+  zoneRequest++;
+  clearTimeout(timer);
+  $('use-province').hidden = true;
+  $('place-options').replaceChildren();
+  if (manual) {
+    $('place').value = '';
+    $('zone-result').textContent = 'Check the coordinates to see the zone for this point.';
+  } else {
+    $('latitude').value = $('longitude').value = '';
+    $('zone-result').textContent = 'Choose a community below its name or enter coordinates.';
+  }
+}
+function choosePlace(place) {
+  $('place').value = place.n + ', ' + place.p;
+  $('latitude').value = place.lat;
+  $('longitude').value = place.lon;
+  $('place-options').replaceChildren();
+  const option = Array.from($('province').options).find(o => o.value === place.p);
+  const link = $('use-province');
+  link.hidden = !option;
+  if (option) {
+    link.textContent = 'Check native plants in ' + option.textContent + ' →';
+    link.onclick = () => {
+      $('province').value = option.value;
+      $('province').dispatchEvent(new Event('change'));
+    };
+  }
+  checkZone();
+}
 function showSuggestions() {
   const query = normalise($('place').value).trim();
   $('place-options').replaceChildren();
   if (query.length < 2) return;
   const found = places.filter(p => normalise(`${p.n} ${p.p}`).includes(query)).sort((a, b) => b.population - a.population).slice(0, 10);
+  if (!found.length) $('place-options').textContent = 'No matching community. Try a nearby town or enter coordinates.';
   for (const place of found) {
     const button = node('button', `${place.n}, ${place.p}`); button.type = 'button';
-    button.addEventListener('click', () => { $('place').value = `${place.n}, ${place.p}`; $('latitude').value = place.lat; $('longitude').value = place.lon; $('place-options').replaceChildren(); checkZone(); });
+    button.addEventListener('click', () => choosePlace(place));
     $('place-options').append(button);
   }
 }
 async function checkZone() {
+  const request = ++zoneRequest;
   if (!$('latitude').value.trim() || !$('longitude').value.trim()) { $('zone-result').textContent = 'Enter a latitude and longitude.'; return; }
   const latitude = Number($('latitude').value), longitude = Number($('longitude').value);
   if (!validCoordinates(latitude, longitude)) { $('zone-result').textContent = 'Enter a valid latitude and longitude.'; return; }
@@ -105,10 +139,11 @@ async function checkZone() {
     const response = await fetch(`https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/PlantHardiness_en/MapServer/0/query?${params}`);
     if (!response.ok) throw new Error('Service unavailable');
     const data = await response.json();
+    if (request !== zoneRequest) return;
     if (data.error) throw new Error('Service error');
     const found = [...new Set((data.features || []).map(feature => feature.attributes?.zone).filter(Boolean))];
     $('zone-result').replaceChildren(node('strong', found.length ? `Canadian zone ${found.join(' / ')}` : 'No zone was returned for this point.'), node('p', `Point ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · NRCan 1991–2020 Canadian model.`));
-  } catch { $('zone-result').textContent = 'The NRCan map service could not be reached. Try again or explore the saved examples below.'; }
+  } catch { if (request === zoneRequest) $('zone-result').textContent = 'The NRCan map service could not be reached. Try again or explore the saved examples below.'; }
 }
 function addStatus(article,rows) {
   for (const row of rows) {
@@ -119,7 +154,11 @@ function addStatus(article,rows) {
     article.append(details);
   }
 }
-function renderPlants() {
+let offset = 0;
+const pageSize = 20;
+function renderPlants(start = 0) {
+  offset = start;
+  $('pages').hidden = true;
   const query = $('plant-query').value.trim();
   const province = $('province').value;
   $('plants').replaceChildren();
@@ -129,10 +168,16 @@ function renderPlants() {
   }
   if (query.length < 2) { $('plant-status').textContent = 'Enter at least two characters to search plant names.'; return; }
   const found = plants.filter(plant => requested ? plant.id===requested.taxon : matchesPlant(plant, query));
-  $('plant-status').textContent = `${found.length.toLocaleString('en-CA')} matching taxa. Showing up to 20.`;
+  const end = Math.min(found.length, offset + pageSize);
+  $('pages').hidden = found.length <= pageSize;
+  $('earlier').disabled = offset === 0;
+  $('later').disabled = end === found.length;
+  $('plant-status').textContent = found.length
+    ? found.length.toLocaleString('en-CA') + ' matching taxa. Showing ' + (offset + 1) + '–' + end + '.'
+    : '0 matching taxa. Try a shorter common or scientific name.';
   const region=$('province').selectedOptions[0]?.textContent;
   if (requested) $('plant-status').textContent='Exact VASCAN species · '+region+'. Edit the plant name to search all taxa.';
-  for (const plant of found.slice(0, 20)) {
+  for (const plant of found.slice(offset, end)) {
     const article = node('article', '', 'record');
     article.append(node('h3', plant.name), node('p', plant.common.slice(0, 5).join(' · ') || 'Common name not recorded'));
     const statuses = plant.distribution.filter(row => row.province === province);
@@ -156,8 +201,14 @@ function renderPlants() {
     fieldNotes(article,plant,province,region);
   }
 }
+$('earlier').addEventListener('click', () => renderPlants(Math.max(0, offset - pageSize)));
+$('later').addEventListener('click', () => renderPlants(offset + pageSize));
+for (const id of ['latitude', 'longitude']) {
+  $(id).addEventListener('input', () => pendingPoint(true));
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') checkZone(); });
+}
 let timer;
-$('place').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(showSuggestions, 150); });
+$('place').addEventListener('input', () => { pendingPoint(false); timer = setTimeout(showSuggestions, 150); });
 $('check-zone').addEventListener('click', checkZone);
 let searchTimer;
 $('plant-query').addEventListener('input', () => {
@@ -166,6 +217,7 @@ $('plant-query').addEventListener('input', () => {
     history.replaceState(null,'',location.pathname+'#native');
     $('plants').replaceChildren();
   }
+  $('pages').hidden = true;
   clearTimeout(searchTimer);
   searchTimer=setTimeout(renderPlants,180);
 });
@@ -185,11 +237,12 @@ try {
   const edition = metadata.vascan_edition ? ` · VASCAN edition ${metadata.vascan_edition}` : '';
   $('metadata').textContent = `${metadata.place_count.toLocaleString('en-CA')} place names · ${metadata.plant_count.toLocaleString('en-CA')} accepted plant taxa${edition} · downloaded ${metadata.retrieved}.`;
   const params = new URLSearchParams(location.search);
-  if (params.has('lat') && params.has('lon')) {
+  if (!zoneRequest && params.has('lat') && params.has('lon')) {
     $('latitude').value = params.get('lat'); $('longitude').value = params.get('lon');
     $('place').value = params.get('place') || 'Selected point';
     $('zone-result').textContent = 'Press Check zone to query this point.';
   }
+  if (zoneRequest && !$('latitude').value && !$('longitude').value) showSuggestions();
   const provinces=Array.from($('province').options,x=>x.value);
   requested=matchTaxon(params,canonical,plants,provinces);
   if (requested) $('plant-query').value=requested.species || '';

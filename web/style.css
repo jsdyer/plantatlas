@@ -10,3 +10,47 @@ header,main,footer{width:min(100% - 2rem,68rem);margin:auto}header{display:flex;
 .field-links a,.field-links small{display:block}
 .field-links a{font-weight:700;margin-top:.8rem}
 .field-links p{font-size:.91rem;margin:.8rem 0 0}
+
+/* Printed field guide */
+:root{--paper:#fcf8e9;--line:#bfc6a6;--ink:#1e3826;--muted:#495e4d;--accent:#22563a;--surface:#fffef7}
+body>header{padding:.85rem 0}
+main{padding:1.15rem 0 2rem}
+.frontispiece{background:url(./botanical.svg) no-repeat right center / 36% auto;padding:.65rem 36% .65rem 0;min-height:min(23vw,18rem)}
+.frontispiece h1{font-size:clamp(4rem,7.5vw,6.8rem);margin:.4rem 0;color:#20472f;letter-spacing:-.04em}
+.frontispiece .intro{margin:.5rem 0;max-width:39ch}
+.eyebrow{font:700 .77rem/1.3 system-ui,sans-serif;color:#92431b;letter-spacing:.17em;text-transform:uppercase}
+.markers{display:flex;flex-wrap:wrap;gap:0 1.6rem;border-block:1px solid #8b9d7a;margin:0 0 1.3rem}
+.markers a,#use-province{display:inline-block;color:#874317;font-weight:700;padding:.66rem 0}
+#use-province[hidden]{display:none}
+#native,#zone,#sources{scroll-margin-top:5rem}
+#zone,#native{padding:clamp(1rem,2.1vw,1.65rem);border:1px solid var(--line);background:var(--surface);margin:1.25rem 0;border-radius:2px 2px 18px 2px;box-shadow:4px 5px 0 #e5e4c7}
+#zone h2,#native h2{font:clamp(1.85rem,4vw,2.7rem)/1.08 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:0}
+#zone h2+p,#native h2+p{margin:.55rem 0 1rem;max-width:76ch}
+#zone .coords {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+#zone input{min-width:0}
+#zone .coords button{min-height:3rem}
+.zone-answer{margin:.8rem 0 0;background:#eaf1d8;border-color:#74974a}
+.zone-answer p{margin:.25rem 0}
+#pages{display:flex;gap:.65rem;margin-bottom:1rem}
+button:disabled{background:#e6e6db;color:#5f6458;cursor:default}
+button:enabled:hover{color:white;background:#143b26}
+.record{background:#fffef8;border-radius:0;border-width:1px 0 0;border-color:#789a72;padding:1.1rem .15rem;overflow-wrap:anywhere}
+.record h3{font:italic 1.42rem/1.22 Georgia,serif;color:#153d29}
+.record summary{cursor:pointer;color:#72431e;padding:.42rem 0}
+.field-links {background:#f0f3dc}
+@media(max-width:45rem){
+ .frontispiece{background-size:28% auto;background-position:right top;padding:0}
+ .eyebrow{font-size:.67rem;letter-spacing:.1em;max-width:68%}
+ .frontispiece h1{font-size:clamp(2.72rem,13vw,5.5rem);max-width:70%}
+ .frontispiece .intro{font-size:1rem;margin-top:1rem}
+ .markers{font-size:.93rem;justify-content:space-between;gap:0 .4rem}
+ #zone .coords {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coords button{grid-column:1/-1}
+ .controls>*{min-width:0}
+ .controls select{max-width:100%}
+ .zone-answer strong{font-size:1.25rem}
+}
+@media(max-width:23rem){.markers{font-size:.83rem}.coords label{font-size:.9rem}}
+#zone label[for=place] {margin-top:.85rem;}
+#zone #place+p {margin:.55rem 0;max-width:78ch;font-size:.94rem;color:var(--muted);}
+@media(min-width:46rem){.frontispiece {background-size:32% auto;min-height:min(21vw,16rem);}}

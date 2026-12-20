@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 410 293">
+<defs>
+ <g id="leaf">
+  <path d="M0 0Q-10-29 8-56 Q23-76 16-111Q59-61 0 0" fill="currentColor"/>
+  <path d="M0 0 Q20-38 18-95 M9-29l15-15 M12-42l-4-8 M16-59l11-14 M17-70l-3-8" stroke="#fff3bb" opacity=".72" stroke-width="1.2" fill="none"/>
+ </g>
+ <g id="petal">
+  <path d="M0 0C-16-16-24-35-12-42Q-5-45 0-39Q5-47 12-43C23-36 17-14 0 0" fill="currentColor"/>
+  <path d="M0 0L-2-33 M-2-7L-11-30 M2-6L9-34" stroke="#8f3532" opacity=".4" fill="none"/>
+ </g>
+ <g id="bloom">
+  <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/>
+  <circle r="11" fill="#6b371a"/><circle r="11" fill="none" stroke="#ffc65f" stroke-width="5" stroke-dasharray="2 3"/>
+  <circle r="6" fill="#ef9418"/><circle r="3" fill="#ab5400"/>
+ </g>
+</defs>
+<circle cx="208" cy="151" r="125" fill="#f6dfae"/>
+<g stroke="#b18c54" fill="none" opacity=".55"><circle cx="208" cy="151" r="132" stroke-dasharray="2 4"/><path d="M74 151h268M208 17v266"/></g>
+<g color="#2e6349">
+ <path d="M185 284Q216 166 130 98M186 282Q199 174 264 58M185 284Q232 183 332 156M191 245Q163 166 79 180" stroke="#345735" stroke-width="4" fill="none"/>
+ <use xlink:href="#leaf" transform="translate(190 255) rotate(-66) scale(1.34)"/>
+ <use xlink:href="#leaf" transform="translate(189 266) rotate(65) scale(1.35)" color="#669150"/>
+ <use xlink:href="#leaf" transform="translate(185 280) rotate(-89)" color="#7e9a45"/>
+ <use xlink:href="#leaf" transform="translate(201 215) rotate(19) scale(1.24)" color="#164c39"/>
+ <use xlink:href="#leaf" transform="translate(240 207) rotate(66) scale(1.12)"/>
+ <use xlink:href="#leaf" transform="translate(221 156) rotate(-33) scale(1.1)" color="#749852"/>
+ <use xlink:href="#leaf" transform="translate(185 195) rotate(-71) scale(.74)" color="#6e8136"/>
+ <use xlink:href="#leaf" transform="translate(225 148) rotate(49) scale(.74)"/>
+ <use xlink:href="#leaf" transform="translate(183 179) rotate(-3) scale(.68)" color="#224a38"/>
+ <use xlink:href="#bloom" transform="translate(126 92) rotate(4) scale(1.43)" color="#d95136"/>
+ <use xlink:href="#bloom" transform="translate(270 63) rotate(26) scale(1.2)" color="#ed7750"/>
+ <use xlink:href="#bloom" transform="translate(333 155) rotate(-13) scale(.97)" color="#d85a31"/>
+ <use xlink:href="#bloom" transform="translate(71 178) rotate(9) scale(.69)" color="#f19955"/>
+</g></svg>

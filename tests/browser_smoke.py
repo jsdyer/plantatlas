@@ -56,6 +56,20 @@ def main():
                 page.locator('#province').select_option('NL')
                 assert 'Newfoundland ·' in page.locator('#plants').inner_text()
                 assert not page.locator('.field-links a').count()
+                page.locator('#plant-query').fill('maple')
+                page.locator('#later').click()
+                assert 'Showing 21' in page.locator('#plant-status').inner_text()
+                page.locator('#earlier').click()
+                assert 'Showing 1–20' in page.locator('#plant-status').inner_text()
+                page.route('**/PlantHardiness_en/**',lambda r:r.fulfill(json={'features':[]}))
+                page.locator('#place').fill('Vancouver')
+                assert not page.locator('#latitude').input_value()
+                page.locator('#place-options button').first.click()
+                page.locator('#use-province').click()
+                assert page.locator('#province').input_value()=='BC'
+                page.locator('#longitude').fill('-123')
+                assert not page.locator('#place').input_value()
+                assert not page.locator('#use-province').is_visible()
                 assert not errors, errors
                 browser.close()
         finally:

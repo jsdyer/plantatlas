@@ -43,3 +43,12 @@ and guides. Pages without the shared layout use `/assets/tool-finder.js` alone,
 which adds no visit counter. After editing a template, run
 `python3 scripts/build.py` and publish through the existing main branch
 workflow. Check a nested page on CoolCode after deployment.
+
+## Moving between lookups
+
+Selecting a community sends its point to the NRCan service. Use the link below
+the result to carry its province or territory into the plant lookup. The two
+searches stay independent until you choose that link. Editing the community
+clears the previous point, and editing coordinates clears the old place name.
+Plant name results are paged locally in groups of 20. Paging keeps the region
+and search text, including when the last group has fewer records.
