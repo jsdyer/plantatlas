@@ -1,11 +1,13 @@
 {
   "id": "plantatlas",
   "title": "Plant Atlas",
-  "description": "Find Canadian planting zones and look up native plant status by province.",
+  "description": "Compare seed maturity dates with past freezes at Canadian weather stations, find planting zones and check native plant status.",
   "category": "places",
   "tags": [
     "gardening",
     "plants",
+    "frost",
+    "seed packets",
     "hardiness",
     "native species",
     "Canada"
@@ -17,8 +19,8 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Canadian hardiness zones from NRCan and provincial plant status from VASCAN.",
-    "cadence": "Monthly for saved data. NRCan map lookups on demand.",
+    "detail": "NRCan hardiness zones, VASCAN regional plant status and ECCC daily lows at 20 stations. Optional seed packet photos are read locally.",
+    "cadence": "Monthly for plants and places. NRCan lookups on demand. Fixed 2006–2025 station history.",
     "probes": [
       {
         "label": "Saved plant and place data checked",

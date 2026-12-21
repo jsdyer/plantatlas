@@ -1,0 +1,25 @@
+{
+  "first": 2006, "last": 2025, "example": ["1102912","8202251"],
+  "stations": {
+    "1102912":"Fort Langley · Telegraph Trail, BC",
+    "1106178":"Pitt Meadows, BC",
+    "1108446":"Vancouver Harbour, BC",
+    "1018611":"Victoria · Gonzales, BC",
+    "3031094":"Calgary · Airport, AB",
+    "3012209":"Edmonton · Blatchford, AB",
+    "4016699":"Regina, SK",
+    "5023262":"Winnipeg · The Forks, MB",
+    "6158355":"Toronto City, ON",
+    "6105978":"Ottawa · CDA RCS, ON",
+    "702S006":"Montréal · Trudeau Airport, QC",
+    "8101605":"Fredericton, NB",
+    "8202251":"Halifax · Stanfield Airport, NS",
+    "8205092":"Halifax · Shearwater, NS",
+    "8202810":"Kentville, NS",
+    "830P001":"Harrington, PE",
+    "8401705":"Gander · Airport, NL",
+    "2100LRP":"Dawson, YT",
+    "2202402":"Hay River, NT",
+    "2402592":"Iqaluit, NU"
+  }
+}

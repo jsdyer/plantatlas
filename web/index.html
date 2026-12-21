@@ -1,10 +1,59 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Canadian plant hardiness zones and native plant status · CoolCode</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs?v=garden2"></script>{{VISIT_COUNTER}}</head>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Canadian plant hardiness zones, freeze dates and native plants · CoolCode</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs?v=garden2"></script>{{VISIT_COUNTER}}<link rel="stylesheet" href="./seed.css"><script type="module" src="./seed.mjs"></script></head>
 <body data-tool-id="{{TOOL_ID}}"><a class="skip" href="#main">Skip to content</a><header><a href="https://coolcode.ca/">CoolCode.ca</a><a href="{{SOURCE_URL}}">Source and instructions</a></header><main id="main"><div class="frontispiece"><div class="eyebrow">A Canadian field guide</div><h1>{{TITLE}}</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
-<nav class="markers" aria-label="Lookups"><a href="#zone">Planting zone</a><a href="#native">Native status</a><a href="#sources">Sources</a></nav>
+<nav class="markers" aria-label="Lookups"><a href="#zone">Planting zone</a><a href="#seed">Seed to frost</a><a href="#native">Native status</a><a href="#sources">Sources</a></nav>
 <section id="zone"><h2>What is my planting zone?</h2>
 <label for="place">Community</label><input id="place" type="search" value="Halifax" autocomplete="off"><p>Select a community or check coordinates to send the point to Natural Resources Canada’s 1991–2020 hardiness map.</p><div id="place-options" class="suggestions" aria-label="Matching communities"></div><div class="coords"><div><label for="latitude">Latitude</label><input id="latitude" type="number" step="any" value="44.6488"></div><div><label for="longitude">Longitude</label><input id="longitude" type="number" step="any" value="-63.5752"></div><button type="button" id="check-zone">Check zone</button></div><div id="zone-result" class="zone-answer" role="status" aria-live="polite"><strong>Halifax, Nova Scotia — zone 6b</strong><p>Example point near central Halifax. Other addresses can fall in another zone.</p></div>
 <a id="use-province" href="#native" hidden></a></section>
+<section id="seed" aria-labelledby="seed-title">
+  <div class="seed-top">
+    <div>
+      <p class="eyebrow">Seed to frost · Garden planner</p>
+      <h2 id="seed-title">Will there be time for tomatoes?</h2>
+      <p>Compare two varieties against 20 years of daily lows. Start with a late tomato transplant in Fort Langley and Halifax.</p>
+    </div>
+    <div id="seed-lens"></div>
+  </div>
+  <details id="packet-review">
+    <summary>Paste or review packet wording</summary>
+    <p>Crop to the maturity instructions. Check the numbers and when counting starts. Photos and text stay in this tab.</p>
+    <label for="packet">Packet wording</label>
+    <textarea id="packet" maxlength="3000" rows="2" placeholder="65–85 days to maturity from transplant"></textarea>
+    <p id="packet-note" role="status"></p>
+    <div class="seed-packet-buttons">
+      <label>Start shown on packet<select id="packet-basis"><option value="">Choose start</option><option value="transplant">Transplanting</option><option value="sow">Sowing outdoors</option></select></label>
+      <button id="packet-use" type="button" disabled>Apply to comparison</button>
+      <button id="packet-clear" class="outline" type="button">Clear text</button>
+    </div>
+  </details>
+  <fieldset id="seed-plan" disabled>
+    <legend>Outdoor start and days to maturity</legend>
+    <div class="seed-controls">
+      <label>Start from<select id="seed-basis"><option value="transplant">Transplanting</option><option value="sow">Sowing outdoors</option></select></label>
+      <label>Month<select id="seed-month"></select></label>
+      <label>Day<select id="seed-day"></select></label>
+      <label>A · days<input id="seed-a" type="number" value="65" min="1" max="365" required></label>
+      <label>B · days<input id="seed-b" type="number" value="85" min="1" max="365" required></label>
+    </div>
+    <div class="seed-actions"><button class="outline" id="seed-back" type="button">← 7 days</button><button class="outline" id="seed-next" type="button">7 days →</button><button class="outline" id="seed-reset" type="button">Tomato example</button><button type="button" id="seed-print">Print planner</button></div>
+  </fieldset>
+  <div id="seed-status" role="status">Loading station histories…</div>
+  <div id="seed-results" hidden>
+    <div class="seed-sides">
+      <article><label for="seed-left">First station</label><select id="seed-left"></select><div id="left-season"></div></article>
+      <article><label for="seed-right">Second station</label><select id="seed-right"></select><div id="right-season"></div></article>
+    </div>
+    <div class="seed-key"><span class="clear">Fits</span> Above zero <span class="cold">Cold</span> Freeze <span class="gap">Gap</span> Excluded</div><p class="seed-guide"><strong>Fits</strong> means every low stayed above 0 °C through the target date. One missing day anywhere in the longer window excludes that year from both counts at that station. Station samples can differ.</p>
+    <button type="button" class="outline" id="seed-toggle" aria-expanded="false" aria-controls="seed-years">See every year ↓</button>
+    <div id="seed-years" class="seed-sides" hidden></div>
+  </div>
+  <p class="seed-caution">The start is day zero. Use the same outdoor start for both varieties. Garden frost can differ from a station freeze. Warmth, light and cultivar also affect ripening. This comparison cannot predict a harvest.</p>
+  <details><summary>Station records and method</summary>
+    <p id="seed-method"></p>
+    <p><a href="https://api.weather.gc.ca/collections/climate-daily?f=html">Daily climate observations</a>. Contains information licenced under the <a href="https://eccc-msc.github.io/open-data/en/licence/">Data Server End-use Licence of Environment and Climate Change Canada</a>. Includes estimates flagged E. Counts cover the selected period only. February 29 starts use leap years. Missing observations are never filled in.</p>
+    <p>Explore <a href="https://coolcode.ca/rainbarrel/">Rain Barrel</a> for watering or <a href="https://coolcode.ca/weatherarchive/">Weather Archive</a> for more station history.</p>
+  </details>
+</section>
 <section id="native"><h2>Is this plant native here?</h2><p>Search by name and choose a province or territory. Where the species matches, explore municipal trees or seasonal reports. <a href="?taxon=9212&amp;species=Acer+rubrum&amp;province=NS#native">Try red maple in Nova Scotia</a>. <a href="?plant=Juglans+cinerea&amp;province=ON">Try Butternut in Ontario</a> or <a href="./places/butternut-ontario-species-at-risk/">read its federal listing and dated assessment</a>.</p><div class="controls"><div><label for="plant-query">Plant name</label><input type="search" id="plant-query" value="red maple"></div><div><label for="province">Province or territory</label><select id="province"><option value="NS">Nova Scotia</option><option value="AB">Alberta</option><option value="BC">British Columbia</option><option value="MB">Manitoba</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="NT">Northwest Territories</option><option value="NU">Nunavut</option><option value="ON">Ontario</option><option value="PE">Prince Edward Island</option><option value="QC">Quebec</option><option value="SK">Saskatchewan</option><option value="YT">Yukon</option></select></div></div><p id="plant-status" role="status" aria-live="polite">Loading the Canadian plant catalogue…</p><div id="pages" hidden><button id="earlier" type="button">Previous 20</button><button id="later" type="button">Next 20</button></div>
 <div id="plants" class="plant-list"></div></section>
 <!-- data-result-links --><!-- common-use-links -->

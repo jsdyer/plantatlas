@@ -8,6 +8,8 @@ Start with Halifax's 6b example or choose another community and check its coordi
 Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label. The saved Ontario Butternut result includes the federal and regional records.
 
 Try red maple in Nova Scotia. Compare each named variety’s status, then follow the links to the Halifax tree inventory or the recorded first bloom. Choose Newfoundland and Labrador to see separately labelled statements for each area where available.
+
+In Seed to frost, try the 65-day and 85-day tomatoes in Fort Langley and Halifax. Move the August 1 transplant back one week. Open the year table to see which seasons had missing days. Print the planner or read a packet on your device.
 <!-- /coolcode:guide -->
 
 [Read the federal listing and scientific assessment for Butternut in Ontario](https://coolcode.ca/plantatlas/places/butternut-ontario-species-at-risk/).
@@ -17,6 +19,17 @@ Try red maple in Nova Scotia. Compare each named variety’s status, then follow
 The hardiness map is Natural Resources Canada's fourth edition, under the Open Government Licence – Canada. Looking up a zone sends the chosen coordinates to its map service. The saved place names and coordinates are from GeoNames under CC BY 4.0. Plant taxonomy and provincial distributions are from Canadensys VASCAN under CC0 1.0; attribution and original citations are retained. Plant searches run in the browser. Source retrieval dates are shown separately from the 1991–2020 climate period.
 
 Federal records come from [SARA Atlas](https://coolcode.ca/saraatlas/), which publishes the Schedule 1 consolidation and uniquely matched Parks Canada COSEWIC assessments. The page displays the edition of the law and the date of each available assessment separately. For matching, `canonical-names.json` uses the VASCAN genus, species, rank and infraspecific epithet for a unique accepted taxon. Hybrids, ambiguous names, synonyms and inexact matches are excluded from automatic display. Searching SARA Atlas remains available. A missing match establishes no conservation status.
+
+## Seed to frost
+
+This planner uses ECCC [daily climate observations](https://api.weather.gc.ca/collections/climate-daily?f=html). Contains information licenced under the [Data Server End-use Licence of Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/en/licence/). This independent analysis is an adaptation of the station records. No government endorsement is implied.
+
+The fixed 2006–2025 extract covers 20 named stations across all provinces and territories, retrieved 2026-12-21. The station link opens the federal query. Each station in [the local file](web/seasons-2006-2025.json) retains the climate identifier, original name, source URL, response timestamp, SHA-256, minimum temperature in °C for each local calendar date and zero-based indices of ECCC estimates flagged E. Gaps remain null. The optional community lookup is separate.
+
+- The start is day zero. For an August 1 transplant, day 65 is October 5 and day 85 is October 25. Both endpoints count. A minimum at or below 0 °C on the target date means the variety did not finish before that freeze.
+- Each station uses only years with complete records from the start through the longer interval. The default has just 4 usable years at Fort Langley and 6 at Halifax Stanfield. Consider other nearby stations to see how much coverage and results vary. Never combine counts across the two stations.
+- February 29 starts use leap years only. A window can cross New Year if both years are present. These are station observations. Differences in garden microclimate, heat requirements, variety and packet instructions can change actual ripening.
+- The optional packet reader uses [Tesseract.js and its English model](web/cc-lens/NOTICE.txt) on this device. Images, crops and packet text stay in the tab. Check the recognized numbers and confirm the starting convention before applying. A single number updates A only. An interval sets A and B to its endpoints. Manual entry always works.
 
 ## Refresh and publication
 
@@ -31,6 +44,8 @@ The species view checks the accepted VASCAN ID, scientific name and region toget
 VASCAN supplies distinct Canadian localities for Newfoundland and Labrador with blank location IDs. The importer keeps each area, citation and status under the NL selection, checks all 14 areas, and stops on an unknown Canadian jurisdiction. When only finer ranks have statements, the app displays them under their own VASCAN names.
 
 ## Expand or customize
+
+To refresh this edition manually, run `python3 scripts/seasons.py` or add `--cache /path/to/responses` for unmodified `<climate id>.json` responses. Add stations to [the station list](scripts/seasons.json) using the ECCC climate identifier. Check nearby station locations and sample coverage first. The importer rejects duplicate dates, unexpected flags, changes of station identity, truncated responses and histories with fewer than half the days observed. When changing the years, update the versioned URL in `web/seed.mjs`, tests and date labels. Run the normal offline checks above. This extract is independent of the monthly workflow. Commit the reviewed files and publish through the existing main branch workflow.
 
 To add a saved federal record, add an exact scientific name, VASCAN region code, province name, title and permanent slug to `web/federal-examples.json` and run the normal refresh. It retains the source edition, assessment dates and data for each configured example in `web/data/federal-listings.json`. Build offline to regenerate its permanent page and include it in the project sitemap.
 

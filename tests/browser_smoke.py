@@ -70,6 +70,42 @@ def main():
                 page.locator('#longitude').fill('-123')
                 assert not page.locator('#place').input_value()
                 assert not page.locator('#use-province').is_visible()
+                page.wait_for_selector('#seed-results')
+                assert page.locator('#seed .cc-lens-open').is_visible()
+                assert page.locator('#seed-left option').count()>=20
+                page.select_option('#seed-left','1106178')
+                assert 'PITT MEADOWS' in page.inner_text('#left-season')
+                page.locator('#seed-reset').click()
+                assert '4 of 4 fit' in page.inner_text('#left-season')
+                assert '4 of 6 fit' in page.inner_text('#right-season')
+                page.locator('#packet-review summary').click()
+                page.locator('#packet').fill('65–88 days to maturity')
+                assert page.locator('#packet-use').is_disabled()
+                page.select_option('#packet-basis','sow')
+                page.locator('#packet-use').click()
+                assert page.input_value('#seed-b')=='88' and page.input_value('#seed-basis')=='sow'
+                page.locator('#seed-back').click()
+                assert page.input_value('#seed-month')=='7' and page.input_value('#seed-day')=='25'
+                page.select_option('#seed-month','2')
+                page.select_option('#seed-day','29')
+                page.locator('#seed-toggle').click()
+                assert 'No such date' in page.inner_text('#seed-years')
+                assert page.locator('#seed-years tbody tr').count()==40
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.locator('#seed-a').fill('0')
+                assert page.locator('#seed-results').is_hidden()
+                page.locator('#seed-reset').click()
+                assert 'missing day' in page.inner_text('#seed-years')
+                page.locator('#seed-toggle').click()
+                page.set_viewport_size({'width':1280,'height':900})
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.evaluate('window.print = () => {}')
+                import re
+                for size in ['Letter','A4']:
+                    page.locator('#seed-print').click()
+                    assert page.locator('body').get_attribute('class')=='print-planner'
+                    pdf=page.pdf(format=size,margin={side:'0.5in' for side in ['top','bottom','left','right']})
+                    assert len(re.findall(rb'/Type /Page\b',pdf))==1
                 assert not errors, errors
                 browser.close()
         finally:
