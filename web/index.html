@@ -1,10 +1,68 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Canadian plant hardiness zones, freeze dates and native plants · CoolCode</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs?v=garden2"></script>{{VISIT_COUNTER}}<link rel="stylesheet" href="./seed.css"><script type="module" src="./seed.mjs"></script></head>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Canadian plant hardiness zones, freeze dates and native plants · CoolCode</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs?v=garden2"></script>{{VISIT_COUNTER}}<link rel="stylesheet" href="./seed.css"><script type="module" src="./seed.mjs?v=cold"></script><link rel="stylesheet" href="./thaw.css"></head>
 <body data-tool-id="{{TOOL_ID}}"><a class="skip" href="#main">Skip to content</a><header><a href="https://coolcode.ca/">CoolCode.ca</a><a href="{{SOURCE_URL}}">Source and instructions</a></header><main id="main"><div class="frontispiece"><div class="eyebrow">A Canadian field guide</div><h1>{{TITLE}}</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
 <nav class="markers" aria-label="Lookups"><a href="#zone">Planting zone</a><a href="#seed">Seed to frost</a><a href="#native">Native status</a><a href="#sources">Sources</a></nav>
+<a id="thaw-invite" href="#thaw" hidden>Find two years with the same number of freezing days ↓</a>
 <section id="zone"><h2>What is my planting zone?</h2>
 <label for="place">Community</label><input id="place" type="search" value="Halifax" autocomplete="off"><p>Select a community or check coordinates to send the point to Natural Resources Canada’s 1991–2020 hardiness map.</p><div id="place-options" class="suggestions" aria-label="Matching communities"></div><div class="coords"><div><label for="latitude">Latitude</label><input id="latitude" type="number" step="any" value="44.6488"></div><div><label for="longitude">Longitude</label><input id="longitude" type="number" step="any" value="-63.5752"></div><button type="button" id="check-zone">Check zone</button></div><div id="zone-result" class="zone-answer" role="status" aria-live="polite"><strong>Halifax, Nova Scotia — zone 6b</strong><p>Example point near central Halifax. Other addresses can fall in another zone.</p></div>
 <a id="use-province" href="#native" hidden></a></section>
+<section id="thaw" hidden aria-labelledby="thaw-title">
+  <div class="thaw-intro">
+    <p class="thaw-eyebrow">Canada · Daily lows</p>
+    <h2 id="thaw-title">Where did the cold days go?</h2>
+    <p id="thaw-story"></p>
+    <div class="thaw-switch" role="group" aria-label="Compare daily lows">
+      <button id="thaw-count">Cold days</button><button id="thaw-span">Longest stretch</button>
+    </div>
+    <p id="thaw-result" role="status"></p>
+    <label for="thaw-choice">Try another pair</label>
+    <select id="thaw-choice"></select>
+    <div id="thaw-presets" role="group" aria-label="Featured comparisons"></div>
+    <p id="thaw-warning" hidden>That pair is unavailable. Showing a saved example.</p>
+    <a id="thaw-link">Link to this comparison</a>
+  </div>
+  <div class="thaw-pages">
+    <div class="thaw-charts">
+
+      <div class="thaw-sheet">
+        <div class="thaw-town" id="thaw-a-place"></div>
+        <div class="thaw-total"><b id="thaw-a-year"></b><strong id="thaw-a-number"></strong></div>
+        <div class="thaw-range" id="thaw-a-range"></div>
+        <div class="thaw-months" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+        <div class="thaw-grid" id="thaw-a-grid" aria-hidden="true"></div>
+        <div class="thaw-low" id="thaw-a-low"></div>
+      </div>
+
+      <div class="thaw-sheet">
+        <div class="thaw-town" id="thaw-b-place"></div>
+        <div class="thaw-total"><b id="thaw-b-year"></b><strong id="thaw-b-number"></strong></div>
+        <div class="thaw-range" id="thaw-b-range"></div>
+        <div class="thaw-months" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+        <div class="thaw-grid" id="thaw-b-grid" aria-hidden="true"></div>
+        <div class="thaw-low" id="thaw-b-low"></div>
+      </div>
+
+    </div>
+    <div class="thaw-key">
+      <span class="ice">0°C or lower</span>
+      <span class="run" id="thaw-green">Longest stretch above 0°C</span>
+      <span class="other" id="thaw-other"></span>
+    </div>
+    <label for="thaw-date">Check a daily low <output id="thaw-when" for="thaw-date"></output></label>
+    <input id="thaw-date" type="range" min="0" step="1" aria-describedby="thaw-guide">
+    <p id="thaw-guide">Read each month down its column. Tap a day or drag the slider to see that date in both years.</p>
+  </div>
+  <details>
+    <summary>How the days are counted · Check the records</summary>
+    <p id="thaw-coverage"></p>
+    <p id="thaw-delta"></p>
+    <p>A cold day here has a minimum air temperature at or below 0°C. The longest stretch counts consecutive local dates with a minimum above 0°C. Each calendar stops on December 31 even if the stretch continued. February 29 counts in leap years only. Tied stretches show the earliest one.</p>
+    <p>Station readings can differ from soil or leaf temperatures in a garden. A long stretch above freezing alone cannot say how much warmth a crop received or whether it ripened. <a href="#seed">Compare seed packet dates with past freezes</a>.</p>
+    <p><a id="thaw-a-source"></a><br><span id="thaw-a-info"></span></p>
+    <p><a id="thaw-b-source"></a><br><span id="thaw-b-info"></span></p>
+    <p>Station links open the federal JSON records. “Est.” marks a daily low estimated by Environment and Climate Change Canada. Adapted from ECCC daily climate observations under the <a href="https://eccc-msc.github.io/open-data/en/licence/">ECCC Data Server End-use Licence</a>.</p>
+  </details>
+</section>
 <section id="seed" aria-labelledby="seed-title">
   <div class="seed-top">
     <div>

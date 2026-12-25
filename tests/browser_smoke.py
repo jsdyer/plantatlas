@@ -38,6 +38,35 @@ def main():
                 assert 'matching taxa' in page.locator('#plant-status').inner_text()
                 assert page.locator('#place').bounding_box()['y'] < 844
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.click('#thaw-invite')
+                assert 'A tie at 14 days' in page.inner_text('#thaw-result')
+                page.locator('#thaw-span').press('Enter')
+                assert '60 days longer' in page.inner_text('#thaw-result')
+                assert page.locator('#thaw-a-grid .ice').count() == page.locator('#thaw-b-grid .ice').count() == 14
+                assert page.locator('#thaw-a-grid .run').count() == 277
+                assert page.locator('#thaw-b-grid .run').count() == 337
+                assert '−0.2' in page.inner_text('#thaw-a-low').replace('-', '−')
+                assert '6.4' in page.inner_text('#thaw-b-low')
+                page.locator('#thaw-b-grid [data-date="0229"]').click()
+                assert 'No Feb 29' in page.inner_text('#thaw-a-low')
+                assert 'day=0229' in page.get_attribute('#thaw-link','href')
+                page.locator('#thaw-date').press('ArrowRight')
+                assert 'day=0301' in page.get_attribute('#thaw-link','href')
+                page.locator('#thaw-presets button').filter(has_text='Winnipeg').click()
+                assert '16 days longer' in page.inner_text('#thaw-result')
+                assert '176 days' in page.inner_text('#thaw-story')
+                root=f'http://127.0.0.1:{server.server_port}/example-tool/'
+                for width in (320,1120):
+                    page.set_viewport_size({'width':width,'height':850})
+                    page.goto(root+'?thaw=1018611.2014-1018611.2016#thaw')
+                    page.wait_for_selector('#thaw-result:not(:empty)')
+                    assert '60 days longer' in page.inner_text('#thaw-result')
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    assert page.locator('#thaw-choice option').count() == 27
+                    page.locator('#thaw details summary').click()
+                    assert 'CLIMATE_IDENTIFIER=1018611' in page.get_attribute('#thaw-a-source','href')
+                    assert 'flagged 3' in page.text_content('#thaw-b-info'), page.text_content('#thaw-b-info')
+                page.set_viewport_size({'width':390,'height':844})
                 page.get_by_role('link',name='Try Butternut in Ontario').click()
                 page.get_by_text('Schedule 1 legal status: Endangered', exact=False).first.wait_for()
                 assert '2017-04-28' in page.locator('#plants').inner_text()

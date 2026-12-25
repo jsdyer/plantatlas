@@ -144,4 +144,7 @@ fetch('./seasons-2006-2025.json').then(response=>response.json()).then(d=>{
   const dates=[...new Set(d.stations.map(s=>s.collected.slice(0,10)))].sort();
   input('method').textContent=d.stations.length+' stations · '+d.first+'–'+d.last+' · ECCC retrieval '+dates.join(' to ')+'. Select a station name below its menu to open the federal JSON query. The station choice is independent of the hardiness map.';
   input('plan').disabled=false;example();checkPacket();
+  import('./thaw.mjs').then(({mountThaw})=>mountThaw(d)).catch(()=>{
+    if(location.hash==='#thaw')input('status').textContent='Could not load the comparison. The planner still works below.';
+  });
 }).catch(()=>{input('status').textContent='Station records could not load. Reload to try again.'});

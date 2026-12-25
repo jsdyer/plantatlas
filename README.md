@@ -3,6 +3,8 @@
 Find Canadian plant hardiness zones and explore VASCAN plant names and documented regional status.
 
 <!-- coolcode:guide -->
+Victoria’s Gonzales station recorded 14 days at or below freezing in both 2014 and 2016. Switch from **Cold days** to **Longest stretch** to see why one year had 60 more consecutive days above zero. Tap February 24 to check the two lows, or compare Winnipeg’s two calendars.
+
 Start with Halifax's 6b example or choose another community and check its coordinates against Natural Resources Canada's 1991–2020 Canadian hardiness map. Search VASCAN by common or scientific name and choose a province or territory to see recorded establishment status. Hardiness and native status answer different questions, and an unreported status is not evidence of absence.
 
 Enter Butternut to see both its federal Schedule 1 listing and its matched COSEWIC assessment and date. Each listed population retains its own status and label. The saved Ontario Butternut result includes the federal and regional records.
@@ -19,6 +21,14 @@ In Seed to frost, try the 65-day and 85-day tomatoes in Fort Langley and Halifax
 The hardiness map is Natural Resources Canada's fourth edition, under the Open Government Licence – Canada. Looking up a zone sends the chosen coordinates to its map service. The saved place names and coordinates are from GeoNames under CC BY 4.0. Plant taxonomy and provincial distributions are from Canadensys VASCAN under CC0 1.0; attribution and original citations are retained. Plant searches run in the browser. Source retrieval dates are shown separately from the 1991–2020 climate period.
 
 Federal records come from [SARA Atlas](https://coolcode.ca/saraatlas/), which publishes the Schedule 1 consolidation and uniquely matched Parks Canada COSEWIC assessments. The page displays the edition of the law and the date of each available assessment separately. For matching, `canonical-names.json` uses the VASCAN genus, species, rank and infraspecific epithet for a unique accepted taxon. Hybrids, ambiguous names, synonyms and inexact matches are excluded from automatic display. Searching SARA Atlas remains available. A missing match establishes no conservation status.
+
+## Where did the cold days go?
+
+[Compare Victoria in 2014 and 2016](https://coolcode.ca/plantatlas/?thaw=1018611.2014-1018611.2016#thaw). A cold day means a station’s local daily minimum air temperature was at or below 0°C. At Victoria Gonzales CS the longest uninterrupted stretch above 0°C in 2014 ran from February 25 to November 28 (277 days). In 2016 it ran from January 4 to December 5 (337 days including leap day). February 24 gives one clue, with lows of −0.2°C and 6.4°C. ECCC flagged two and three daily lows respectively as estimated. All five were above zero.
+
+Try [Winnipeg The Forks](https://coolcode.ca/plantatlas/?thaw=5023262.2006-5023262.2008#thaw). Both 2006 and 2008 had 176 cold days, with May 11 the last before summer. The longest stretches started on May 12 but ended October 9 and October 25 respectively, a difference of 16 days.
+
+The calendar uses the same ECCC edition as Seed to frost. The 2006–2025 file has 99 complete station-years and 27 pairs with equal cold-day counts. Every local date must have a finite minimum. A missing day excludes the entire year. We include ECCC estimates and flag them on inspection. The calendar stops at year-end, even when a stretch continues into the next year. A tied maximum highlights the earliest run. A square represents one date. Read each month from top to bottom. The slider aligns calendar dates across years and marks February 29 unavailable in ordinary years. This comparison measures station air temperatures, not frost at ground level, crop maturity or a forecast.
 
 ## Seed to frost
 
@@ -44,6 +54,8 @@ The species view checks the accepted VASCAN ID, scientific name and region toget
 VASCAN supplies distinct Canadian localities for Newfoundland and Labrador with blank location IDs. The importer keeps each area, citation and status under the NL selection, checks all 14 areas, and stops on an unknown Canadian jurisdiction. When only finer ranks have statements, the app displays them under their own VASCAN names.
 
 ## Expand or customize
+
+For the paired calendars, edit the default and optional shortcuts in [thaw-presets.mjs](web/thaw-presets.mjs). Use the two station identifiers followed by a period and year, separated by a hyphen, in ascending identifier/year order. The menu includes every qualifying pair even without a shortcut. Links use `thaw` for the pair, optional `show=count` for totals and optional `day` for MMDD. An unavailable pair shows a warning and the default or first available pair. Recheck the source rows and guide examples before replacing this edition. Run the checks under Refresh and publication before pushing to main.
 
 To refresh this edition manually, run `python3 scripts/seasons.py` or add `--cache /path/to/responses` for unmodified `<climate id>.json` responses. Add stations to [the station list](scripts/seasons.json) using the ECCC climate identifier. Check nearby station locations and sample coverage first. The importer rejects duplicate dates, unexpected flags, changes of station identity, truncated responses and histories with fewer than half the days observed. When changing the years, update the versioned URL in `web/seed.mjs`, tests and date labels. Run the normal offline checks above. This extract is independent of the monthly workflow. Commit the reviewed files and publish through the existing main branch workflow.
 

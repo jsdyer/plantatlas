@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 92" fill="none">
+ <defs>
+  <path id="leaf" d="M0 0Q-4-18 16-27C32-34 41-22 53-32Q44-1 14 0Z" fill="#bedc91" stroke="#b5cf80" stroke-width="1"/>
+  <g id="sprig">
+   <use href="#leaf"/><path d="M-4 5Q7-15 42-23M15-13L17-24M21-16L32-13" stroke="#2e6040" stroke-width="1.8"/>
+  </g>
+  <path id="branch" d="M0 0V-18M5-14L0-9 -5-14" stroke="#c6e8f2" stroke-width="1.6"/>
+  <g id="flake"><use href="#branch"/><use href="#branch" transform="rotate(60)"/><use href="#branch" transform="rotate(120)"/><use href="#branch" transform="rotate(180)"/><use href="#branch" transform="rotate(240)"/><use href="#branch" transform="rotate(300)"/></g>
+ </defs>
+ <path d="M79 81Q55 42 95 26" stroke="#b9d394" stroke-width="4"/>
+ <use href="#sprig" transform="translate(69 60) scale(-.93 .93)"/>
+ <use href="#sprig" transform="translate(81 37) rotate(-4)"/>
+ <path d="M37 38Q45 28 52 32" stroke="#e5f7f8" stroke-width="4" stroke-linecap="round"/>
+ <use href="#flake" transform="translate(44 15) scale(.76)"/>
+ <use href="#flake" transform="translate(111 58) scale(.46)"/>
+ <path d="M11 80Q40 70 78 76T140 75" stroke="#f3c583" stroke-width="2"/>
+ <circle cx="17" cy="24" r="2" fill="#d4f3f5"/><circle cx="83" cy="15" r="2" fill="#d4f3f5"/>
+</svg>
