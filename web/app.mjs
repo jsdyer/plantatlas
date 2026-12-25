@@ -1,3 +1,4 @@
+import {readSnapshot} from './compact.mjs';
 import {fieldLinks,matchTaxon,belowSpecies} from './field.mjs';
 let requested=null, canonical={}, indexes;
 const namesFile = new URL('./data/canonical-names.json',import.meta.url);
@@ -231,7 +232,7 @@ $('province').addEventListener('change', () => {
 try {
   const load = async file => { const response = await fetch(new URL(`./data/${file}`, import.meta.url)); if (!response.ok) throw new Error(file); return response.json(); };
   const [placeData, plantData, metadata,names] = await Promise.all([
-    load('places.json'), load('plants.json'), load('metadata.json'), loadNames().catch(()=>({}))]);
+    load('places.json'), readSnapshot('./data/plants.json'), load('metadata.json'), loadNames().catch(()=>({}))]);
   canonical=names;
   places = placeData; plants = plantData;
   const edition = metadata.vascan_edition ? ` · VASCAN edition ${metadata.vascan_edition}` : '';

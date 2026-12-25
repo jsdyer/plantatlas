@@ -79,3 +79,9 @@ searches stay independent until you choose that link. Editing the community
 clears the previous point, and editing coordinates clears the old place name.
 Plant name results are paged locally in groups of 20. Paging keeps the region
 and search text, including when the last group has fewer records.
+
+## Browser download size
+
+The browser copy shares repeated geographic labels and citations across plants. Each species retains its complete distribution and source notes. The complete public JSON keeps its address and is the fallback when streaming decompression or the smaller copy is unavailable. No new service is needed.
+
+Run `python3 scripts/build.py` to regenerate the browser copies. The build compares gzip sizes and warns if an optimized file exceeds 950,000 bytes. This is a project performance target. After building, run `node tests/check-downloads.mjs` to compare every decoded field with the original and exercise fallback responses.
